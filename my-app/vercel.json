@@ -1,1 +1,7 @@
-{ "rewrites": [{ "source": "/(.*)", "destination": "/" }] }
+{
+  "git": {
+    "deploymentEnabled": {
+      "review/restore-ecommerce-demo": false
+    }
+  }
+}
