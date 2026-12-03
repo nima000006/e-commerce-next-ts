@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState, setLanguage } from "@/app/redux/languageSlice";
 import SearchBox from "./searchBox/SearchBox";
 import Style from "./Languages.module.scss";
-import { fetchLanguages, saveLanguage } from "./Languages.service";
+import { fetchLanguages } from "./Languages.service";
 import { AppDispatch } from "@/app/redux/store";
 
 const Languages = () => {
@@ -50,16 +50,10 @@ const Languages = () => {
     setIsOpen((prev: boolean) => !prev);
   };
 
-  const handleLanguageChange = async (language: string) => {
+  const handleLanguageChange = (language: string) => {
     dispatch(setLanguage(language));
     localStorage.setItem("selectedLanguage", language);
     setIsOpen(false);
-
-    try {
-      await saveLanguage(language);
-    } catch (error) {
-      console.error("Failed to save selected language:", error);
-    }
   };
 
   const filteredLanguages = languages.filter((item) =>

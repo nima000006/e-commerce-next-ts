@@ -1,65 +1,36 @@
-// productService.ts
-import { Product } from "@/app/models/productsModel";
-import { deleteData, fetchData, postData } from "../../api/apiUtils";
-import { getProducts, addProduct, deleteProduct } from "../../api/api";
+import type { Product } from "@/app/models/productsModel";
+import { fetchData } from "../../api/apiUtils";
+import { getProducts } from "../../api/api";
 
-// Fetch products from the API
-export const fetchProducts = async () => {
-  try {
-    const products = await fetchData(getProducts);
-    return products;
-  } catch (error) {
-    console.error("Error fetching products:", error);
-    throw error;
-  }
-};
+const CART_KEY = "perfume-demo-cart";
 
-// Add a product to the cart (POST to API)
-export const addToCart = async (productData: Product) => {
-  try {
-    const addedProduct = await postData(addProduct, productData);
-    return addedProduct;
-  } catch (error) {
-    console.error("Error adding product to cart:", error);
-    throw error;
-  }
-};
+export const fetchProducts = () => fetchData(getProducts);
+
 export const fetchCartItems = async (): Promise<Product[]> => {
+  const saved = window.localStorage.getItem(CART_KEY);
+  if (!saved) return [];
   try {
-    const cartItems = await fetchData(addProduct); // Assuming getCartItems API fetches cart data
-    return cartItems;
-  } catch (error) {
-    console.error("Error fetching cart items:", error);
-    throw error;
+    const items: unknown = JSON.parse(saved);
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
   }
 };
 
-// Remove product from cart (DELETE to API)
-export const removeFromCart = async (productId: number): Promise<void> => {
-  try {
-    await deleteData(`${deleteProduct}/${productId}`); // Use the deleteData utility
-  } catch (error) {
-    console.error("Error removing product from cart:", error);
-    throw error;
-  }
+const saveCart = (items: Product[]) =>
+  window.localStorage.setItem(CART_KEY, JSON.stringify(items));
+
+export const addToCart = async (item: Product) => {
+  const items = await fetchCartItems();
+  saveCart([...items, item]);
+  return item;
 };
 
-export const removeAllFromCart = async (productId: number): Promise<void> => {
-  try {
-    const cartItems = await fetchData(addProduct); // Fetch all cart items
-    const itemsToRemove = cartItems.filter(
-      (item: Product) => item.id === productId
-    );
-
-    // Delete each item with the matching productId
-    await Promise.all(
-      itemsToRemove.map((item: Product) =>
-        deleteData(`${deleteProduct}/${item.id}`)
-      )
-    );
-  } catch (error) {
-    console.error("Error removing all items from cart:", error);
-    throw error;
-  }
+export const removeFromCart = async (id: number) => {
+  const items = await fetchCartItems();
+  const index = items.findIndex((item) => String(item.id) === String(id));
+  if (index >= 0) saveCart(items.filter((_, position) => position !== index));
 };
 
+export const removeAllFromCart = async (id: number) =>
+  saveCart((await fetchCartItems()).filter((item) => String(item.id) !== String(id)));
